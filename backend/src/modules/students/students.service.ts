@@ -37,6 +37,9 @@ export class StudentsService {
     const baseUrl =
       this.configService.get<string>('SCHOOLPORTAL_API_URL') ||
       'http://localhost:5001/api';
+    const publicBase =
+      this.configService.get<string>('PUBLIC_BASE_URL') ||
+      'https://api.schoolfees.com.ng';
     fetch(`${baseUrl.replace(/\/$/, '')}/internal/students/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-internal-key': key },
@@ -51,6 +54,9 @@ export class StudentsService {
         email: student.email,
         phone: student.phone,
         className: classEntity?.name,
+        passportUrl: student.passportUrl
+          ? `${publicBase.replace(/\/$/, '')}${student.passportUrl}`
+          : undefined,
       }),
     })
       .then(async (res) => {
