@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as XLSX from 'xlsx';
@@ -21,7 +22,47 @@ export class StudentsService {
     private schoolRepo: Repository<School>,
     @InjectRepository(Class)
     private classRepo: Repository<Class>,
+    private configService: ConfigService,
   ) {}
+
+  // Fire-and-forget push of a newly registered student to the linked School
+  // Portal tenant, so both platforms list the same students.
+  private syncStudentToPortal(
+    school: School,
+    student: Student,
+    classEntity?: Class | null,
+  ) {
+    const key = this.configService.get<string>('INTERNAL_SYNC_KEY');
+    if (!key) return;
+    const baseUrl =
+      this.configService.get<string>('SCHOOLPORTAL_API_URL') ||
+      'http://localhost:5001/api';
+    fetch(`${baseUrl.replace(/\/$/, '')}/internal/students/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-internal-key': key },
+      body: JSON.stringify({
+        feePortalId: school.ownerId,
+        admissionNumber: student.admissionNumber,
+        firstName: student.firstName,
+        lastName: student.lastName,
+        otherNames: student.otherNames,
+        gender: student.gender,
+        dateOfBirth: student.dateOfBirth,
+        email: student.email,
+        phone: student.phone,
+        className: classEntity?.name,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const body = await res.text().catch(() => '');
+          console.error(`Portal student sync failed: ${res.status} ${body}`);
+        }
+      })
+      .catch((err) =>
+        console.error('Portal student sync failed:', err?.message || err),
+      );
+  }
 
   async create(createStudentDto: CreateStudentDto, passport?: Express.Multer.File) {
     const school = await this.schoolRepo.findOne({
@@ -63,7 +104,9 @@ export class StudentsService {
       passportUrl: passport ? `/uploads/passports/${passport.filename}` : null,
     });
 
-    return this.studentRepo.save(student);
+    const saved = await this.studentRepo.save(student);
+    this.syncStudentToPortal(school, saved, classEntity);
+    return saved;
   }
 
   async selfRegister(dto: SelfRegisterStudentDto, passport?: Express.Multer.File) {
@@ -107,7 +150,9 @@ export class StudentsService {
       passportUrl: passport ? `/uploads/passports/${passport.filename}` : null,
     });
 
-    return this.studentRepo.save(student);
+    const saved = await this.studentRepo.save(student);
+    this.syncStudentToPortal(school, saved, classEntity);
+    return saved;
   }
 
   // Continues the school's own admission numbering by incrementing the
