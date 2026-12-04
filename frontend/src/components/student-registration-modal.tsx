@@ -103,7 +103,7 @@ export default function StudentRegistrationModal({ onClose }: { onClose: () => v
       return
     }
     if (classes.length > 0 && !classId) {
-      setError('Please select the child\'s academic level / class')
+      setError(selectedSchool.institutionType === 'UNIVERSITY' ? 'Please select the department' : 'Please select the child\'s academic level / class')
       return
     }
     setLoading(true)
@@ -235,9 +235,12 @@ export default function StudentRegistrationModal({ onClose }: { onClose: () => v
               )}
             </div>
 
-            {selectedSchool && (
+            {selectedSchool && (() => {
+              const isUniversity = selectedSchool.institutionType === 'UNIVERSITY'
+              const noun = isUniversity ? 'department' : 'class'
+              return (
               <div className="space-y-2">
-                <Label htmlFor="reg-class">Academic Level / Class *</Label>
+                <Label htmlFor="reg-class">{isUniversity ? 'Department *' : 'Academic Level / Class *'}</Label>
                 <select
                   id="reg-class"
                   value={classId}
@@ -248,24 +251,29 @@ export default function StudentRegistrationModal({ onClose }: { onClose: () => v
                 >
                   <option value="">
                     {classesLoading
-                      ? 'Loading classes...'
+                      ? `Loading ${noun}s...`
                       : classes.length === 0
-                        ? 'No classes set up for this school yet — contact the school'
-                        : 'Select level / class — e.g., JSS1, SS2A, Primary 3, 200 Level'}
+                        ? `No ${noun}s set up for this school yet — contact the school`
+                        : isUniversity
+                          ? 'Select department — e.g., Nursing Sciences'
+                          : 'Select level / class — e.g., JSS1, SS2A, Primary 3, 200 Level'}
                   </option>
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}{c.department ? ` — ${c.department}` : ''}{c.faculty ? ` (${c.faculty})` : ''}
+                      {c.name}{c.department && c.department !== c.name ? ` — ${c.department}` : ''}{c.faculty ? ` (${c.faculty})` : ''}
                     </option>
                   ))}
                 </select>
                 {classes.length > 0 && (
                   <p className="text-xs text-gray-500">
-                    Pick the exact class the child is in (e.g., JSS 1A vs JSS 1B). This determines the correct fees.
+                    {isUniversity
+                      ? 'Pick the department the student belongs to. This determines the correct fees.'
+                      : 'Pick the exact class the child is in (e.g., JSS 1A vs JSS 1B). This determines the correct fees.'}
                   </p>
                 )}
               </div>
-            )}
+              )
+            })()}
 
             {/* Passport photo */}
             <div className="space-y-2">
