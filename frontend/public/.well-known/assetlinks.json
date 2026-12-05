@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.monolatechnologies.schoolfees",
+    "sha256_cert_fingerprints": [
+      "68:0F:76:F4:9E:E2:8B:C9:4B:98:42:5D:6B:4C:4D:59:AF:D0:E6:BC:B8:AF:58:67:41:6B:D5:53:6E:73:D9:E1",
+      "70:ED:83:A3:1A:31:9F:F4:69:AB:FA:94:A4:D1:D1:61:F3:1D:EA:A0:BE:05:6C:A1:92:F2:87:70:79:29:6C:28"
+    ]
+  }
+}]

@@ -4,6 +4,15 @@ const nextConfig = {
   images: {
     domains: ['localhost'],
   },
+  async redirects() {
+    return [
+      {
+        source: '/dashboard/classes',
+        destination: '/dashboard/academics',
+        permanent: true,
+      },
+    ]
+  },
 }
 
 module.exports = nextConfig

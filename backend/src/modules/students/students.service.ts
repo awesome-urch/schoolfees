@@ -57,6 +57,9 @@ export class StudentsService {
         passportUrl: student.passportUrl
           ? `${publicBase.replace(/\/$/, '')}${student.passportUrl}`
           : undefined,
+        parentName: student.parentName,
+        parentPhone: student.parentPhone,
+        parentEmail: student.parentEmail,
       }),
     })
       .then(async (res) => {

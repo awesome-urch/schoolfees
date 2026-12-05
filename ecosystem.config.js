@@ -8,6 +8,7 @@ module.exports = {
       exec_mode: 'cluster',
       env: {
         NODE_ENV: 'production',
+        NODE_OPTIONS: '--dns-result-order=ipv4first',
         PORT: 5000
       },
       error_file: '/var/log/pm2/schoolfees-backend-error.log',

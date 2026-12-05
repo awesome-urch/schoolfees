@@ -6,6 +6,7 @@ export const metadata = {
   description: 'How SchoolFees collects, uses, and protects personal data for schools, students, and parents.',
 }
 
+
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-white">
