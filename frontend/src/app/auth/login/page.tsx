@@ -145,6 +145,14 @@ export default function LoginPage() {
               Pay School Fees →
             </Link>
           </div>
+
+          <div className="mt-6 pt-4 border-t text-center text-sm">
+            <span className="text-gray-600">Same email &amp; password works on </span>
+            <a href="https://school-portal.com.ng/login" className="text-indigo-600 hover:underline font-medium">
+              School Portal ↗
+            </a>
+            <p className="text-xs text-gray-400 mt-1">Results, report cards &amp; academics</p>
+          </div>
         </div>
       </div>
     </div>
