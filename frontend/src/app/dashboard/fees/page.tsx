@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { LogOut, Plus, Edit, Trash2, X } from 'lucide-react'
+import { LogOut, Plus, Edit, Trash2, X, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,6 +18,7 @@ export default function FeesManagementPage() {
   const [fees, setFees] = useState<any[]>([])
   const [sessions, setSessions] = useState<any[]>([])
   const [classes, setClasses] = useState<any[]>([])
+  const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editingFee, setEditingFee] = useState<any>(null)
@@ -173,6 +174,52 @@ export default function FeesManagementPage() {
     setEditingFee(null)
   }
 
+  const filteredFees = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return fees
+    return fees.filter((f: any) =>
+      [f.name, f.description, f.class?.name, f.session?.name]
+        .filter(Boolean)
+        .some((v: string) => v.toLowerCase().includes(q)),
+    )
+  }, [fees, searchQuery])
+
+  // Group fees by class level — the class name's trailing arm letter is
+  // stripped so JSS1C/JSS1D fees sit under "JSS1". School-wide fees land
+  // in "All Classes".
+  const feeGroups = useMemo(() => {
+    const natural = (a: string, b: string) =>
+      (a || '').localeCompare(b || '', undefined, { numeric: true, sensitivity: 'base' })
+
+    const levelOf = (name?: string) => {
+      const m = (name || '').trim().match(/^(.*\d)\s*[A-Za-z]$/)
+      return m ? m[1].trim() : (name || '').trim()
+    }
+
+    const map = new Map<string, any[]>()
+    filteredFees.forEach((f: any) => {
+      const g = f.class ? levelOf(f.class.name) : 'All Classes'
+      if (!map.has(g)) map.set(g, [])
+      map.get(g)!.push(f)
+    })
+
+    return [...map.entries()]
+      .map(([label, list]) => ({
+        label,
+        list: list.sort(
+          (a, b) =>
+            natural(a.class?.name || '', b.class?.name || '') ||
+            natural(a.name, b.name),
+        ),
+      }))
+      .sort((a, b) =>
+        a.label === 'All Classes' ? 1 : b.label === 'All Classes' ? -1 : natural(a.label, b.label),
+      )
+  }, [filteredFees])
+
+  const hasDescriptions = filteredFees.some((f: any) => f.description)
+  const multipleSessions = new Set(filteredFees.map((f: any) => f.session?.id)).size > 1
+
   const handleLogout = () => {
     localStorage.removeItem('accessToken')
     localStorage.removeItem('refreshToken')
@@ -277,76 +324,122 @@ export default function FeesManagementPage() {
           </div>
         )}
 
-        {/* Fees Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {fees.length === 0 ? (
-            <div className="col-span-full bg-white rounded-lg shadow p-12 text-center">
-              <span className="block text-6xl font-bold text-gray-300 mb-4">₦</span>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Fee Types Yet</h3>
-              <p className="text-gray-600 mb-4">Create fee types for tuition, sports, etc.</p>
-              <Button onClick={() => { resetForm(); setShowModal(true); }}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Fee Type
-              </Button>
+        {/* Search */}
+        {fees.length > 0 && (
+          <div className="mb-6">
+            <div className="relative max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search fees... (e.g. JSS1, tuition, Campus 2)"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
             </div>
-          ) : (
-            fees.map((fee) => (
-              <div key={fee.id} className="bg-white rounded-lg shadow hover:shadow-lg transition-shadow">
-                <div className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                      <span className="text-2xl font-bold text-green-600">₦</span>
-                    </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      fee.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {fee.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
+          </div>
+        )}
 
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">{fee.name}</h3>
-                  
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-600">Amount:</span>
-                      <span className="text-lg font-bold text-green-600">₦{fee.amount.toLocaleString()}</span>
-                    </div>
-                    {fee.description && (
-                      <p className="text-sm text-gray-600">{fee.description}</p>
-                    )}
-                    <p className="text-xs text-gray-500">
-                      Session: {fee.session?.name || 'N/A'}
-                    </p>
-                    {fee.class && (
-                      <p className="text-xs text-gray-500">
-                        Class: {fee.class.name}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2 pt-4 border-t">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => handleEdit(fee)}
-                    >
-                      <Edit className="h-4 w-4 mr-1" />
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleDelete(fee.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+        {/* Fees — grouped into labeled sections by class level */}
+        {fees.length === 0 ? (
+          <div className="bg-white rounded-lg shadow p-12 text-center">
+            <span className="block text-6xl font-bold text-gray-300 mb-4">₦</span>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Fee Types Yet</h3>
+            <p className="text-gray-600 mb-4">Create fee types for tuition, sports, etc.</p>
+            <Button onClick={() => { resetForm(); setShowModal(true); }}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Fee Type
+            </Button>
+          </div>
+        ) : filteredFees.length === 0 ? (
+          <div className="bg-white rounded-lg shadow p-12 text-center">
+            <Search className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Matches</h3>
+            <p className="text-gray-600">No fees match "{searchQuery}".</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {feeGroups.map((group) => (
+              <div key={group.label} className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b bg-gray-50">
+                  <h2 className="text-sm font-semibold text-gray-800">{group.label}</h2>
+                  <span className="text-xs font-medium text-gray-500">
+                    {group.list.length} {group.list.length === 1 ? 'fee' : 'fees'}
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead>
+                      <tr className="bg-white">
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Fee</th>
+                        {hasDescriptions && (
+                          <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                        )}
+                        {multipleSessions && (
+                          <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Session</th>
+                        )}
+                        <th className="px-5 py-2.5 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th className="px-5 py-2.5 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {group.list.map((fee) => (
+                        <tr key={fee.id} className="hover:bg-gray-50">
+                          <td className="px-5 py-3 text-sm font-semibold text-gray-900 whitespace-nowrap">
+                            {fee.class?.name || 'All Classes'}
+                          </td>
+                          <td className="px-5 py-3 text-sm text-gray-700 whitespace-nowrap">
+                            {fee.name}
+                          </td>
+                          {hasDescriptions && (
+                            <td className="px-5 py-3 text-sm text-gray-600">
+                              {fee.description || <span className="text-gray-400">—</span>}
+                            </td>
+                          )}
+                          {multipleSessions && (
+                            <td className="px-5 py-3 text-sm text-gray-600 whitespace-nowrap">
+                              {fee.session?.name || '—'}
+                            </td>
+                          )}
+                          <td className="px-5 py-3 text-sm font-bold text-green-600 text-right whitespace-nowrap">
+                            ₦{Number(fee.amount).toLocaleString()}
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap">
+                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              fee.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                            }`}>
+                              {fee.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap text-right">
+                            <div className="inline-flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleEdit(fee)}
+                              >
+                                <Edit className="h-4 w-4 mr-1" />
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => handleDelete(fee.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </main>
 
       {/* Modal */}
