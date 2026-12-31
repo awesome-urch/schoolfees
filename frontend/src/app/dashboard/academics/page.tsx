@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { LogOut, Plus, Users, X, Edit, Trash2 } from 'lucide-react'
@@ -28,6 +28,42 @@ export default function ClassesManagementPage() {
 
   const faculties = [...new Set(classes.map((c: any) => c.faculty).filter(Boolean))] as string[]
   const departments = [...new Set(classes.map((c: any) => c.department).filter(Boolean))] as string[]
+
+  // Group classes into sections: universities group by faculty; schools using
+  // shared description tags (e.g. "Campus 1") group by that; rest ungrouped.
+  const classGroups = useMemo(() => {
+    const natural = (a: string, b: string) =>
+      (a || '').localeCompare(b || '', undefined, { numeric: true, sensitivity: 'base' })
+
+    const descCount = new Map<string, number>()
+    classes.forEach((c: any) => {
+      const d = (c.description || '').trim()
+      if (d) descCount.set(d, (descCount.get(d) || 0) + 1)
+    })
+
+    const groupKey = (c: any): string => {
+      if ((c.faculty || '').trim()) return c.faculty.trim()
+      const d = (c.description || '').trim()
+      if (d && (descCount.get(d) || 0) > 1) return d
+      return ''
+    }
+
+    const map = new Map<string, any[]>()
+    classes.forEach((c: any) => {
+      const g = groupKey(c)
+      if (!map.has(g)) map.set(g, [])
+      map.get(g)!.push(c)
+    })
+
+    return [...map.entries()]
+      .map(([label, list]) => ({
+        label,
+        list: list.sort((a, b) => natural(a.name, b.name)),
+      }))
+      .sort((a, b) =>
+        a.label === '' ? 1 : b.label === '' ? -1 : natural(a.label, b.label),
+      )
+  }, [classes])
 
   useEffect(() => {
     const userData = localStorage.getItem('user')
@@ -239,65 +275,93 @@ export default function ClassesManagementPage() {
           </div>
         )}
 
-        {/* Classes Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {classes.length === 0 ? (
-            <div className="col-span-full bg-white rounded-lg shadow p-12 text-center">
-              <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Classes Yet</h3>
-              <p className="text-gray-600 mb-4">Create classes like JSS1, SS2 (or 100 Level, 200 Level with Faculty/Department for universities).</p>
-              <Button onClick={() => { resetForm(); setShowModal(true); }}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Class
-              </Button>
-            </div>
-          ) : (
-            classes.map((cls) => (
-              <div key={cls.id} className="bg-white rounded-lg shadow hover:shadow-lg transition-shadow p-6">
-                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
-                  <Users className="h-6 w-6 text-purple-600" />
+        {/* Classes — grouped into labeled sections */}
+        {classes.length === 0 ? (
+          <div className="bg-white rounded-lg shadow p-12 text-center">
+            <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Classes Yet</h3>
+            <p className="text-gray-600 mb-4">Create classes like JSS1, SS2 (or 100 Level, 200 Level with Faculty/Department for universities).</p>
+            <Button onClick={() => { resetForm(); setShowModal(true); }}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Class
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {classGroups.map((group) => (
+              <div key={group.label || 'classes'} className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b bg-gray-50">
+                  <h2 className="text-sm font-semibold text-gray-800">
+                    {group.label || 'Classes'}
+                  </h2>
+                  <span className="text-xs font-medium text-gray-500">
+                    {group.list.length} {group.list.length === 1 ? 'class' : 'classes'}
+                  </span>
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{cls.name}</h3>
-                {(cls.faculty || cls.department) && (
-                  <div className="flex flex-wrap gap-1 mb-2">
-                    {cls.faculty && (
-                      <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">{cls.faculty}</span>
-                    )}
-                    {cls.department && (
-                      <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-teal-100 text-teal-800">{cls.department}</span>
-                    )}
-                  </div>
-                )}
-                {cls.description && (
-                  <p className="text-sm text-gray-600 mb-4">{cls.description}</p>
-                )}
-                <div className="pt-4 border-t space-y-2">
-                  <p className="text-xs text-gray-500">
-                    Created: {new Date(cls.createdAt).toLocaleDateString()}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => handleEdit(cls)}
-                    >
-                      <Edit className="h-4 w-4 mr-1" />
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleDelete(cls.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead>
+                      <tr className="bg-white">
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Faculty / Department</th>
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+                        <th className="px-5 py-2.5 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {group.list.map((cls) => (
+                        <tr key={cls.id} className="hover:bg-gray-50">
+                          <td className="px-5 py-3 text-sm font-semibold text-gray-900 whitespace-nowrap">
+                            {cls.name}
+                          </td>
+                          <td className="px-5 py-3">
+                            <div className="flex flex-wrap gap-1">
+                              {cls.faculty && (
+                                <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">{cls.faculty}</span>
+                              )}
+                              {cls.department && (
+                                <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-teal-100 text-teal-800">{cls.department}</span>
+                              )}
+                              {!cls.faculty && !cls.department && (
+                                <span className="text-sm text-gray-400">—</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3 text-sm text-gray-600">
+                            {cls.description || <span className="text-gray-400">—</span>}
+                          </td>
+                          <td className="px-5 py-3 text-xs text-gray-500 whitespace-nowrap">
+                            {new Date(cls.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap text-right">
+                            <div className="inline-flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleEdit(cls)}
+                              >
+                                <Edit className="h-4 w-4 mr-1" />
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => handleDelete(cls.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </main>
 
       {/* Modal */}
