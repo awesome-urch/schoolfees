@@ -125,6 +125,15 @@ export default function SchoolsManagementPage() {
     setEditingSchool(null)
   }
 
+  const openSchoolPortal = async () => {
+    try {
+      const res = await api.post('/auth/cross-login-link')
+      window.open(res.data.url, '_blank', 'noopener,noreferrer')
+    } catch {
+      window.open('https://school-portal.com.ng/login', '_blank', 'noopener,noreferrer')
+    }
+  }
+
   const handleLogout = () => {
     localStorage.removeItem('accessToken')
     localStorage.removeItem('refreshToken')
@@ -151,14 +160,12 @@ export default function SchoolsManagementPage() {
               <span className="text-2xl font-extrabold"><span className="text-blue-600">School</span><span className="text-orange-500">Fees</span></span>
             </Link>
             <div className="flex items-center space-x-4">
-              <a
-                href="https://school-portal.com.ng/login"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={openSchoolPortal}
                 className="text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
               >
                 School Portal ↗
-              </a>
+              </button>
               <LiveClock />
               <span className="text-sm text-gray-600">{user?.fullName}</span>
               <Button variant="outline" size="sm" onClick={handleLogout}>

@@ -187,6 +187,77 @@ export class AuthService {
     };
   }
 
+  // Cross-portal SSO: mints a short-lived signed link that opens School
+  // Portal already logged in (credentials are synced between platforms).
+  async createPortalSsoLink(user: any) {
+    if (user?.userType !== 'school_owner') {
+      throw new ForbiddenException(
+        'Only school owners can open School Portal',
+      );
+    }
+    const token = this.jwtService.sign(
+      { email: user.email, type: 'sso' },
+      {
+        secret: this.configService.get<string>('SSO_SHARED_SECRET'),
+        expiresIn: '90s',
+      },
+    );
+    const base =
+      this.configService.get<string>('SCHOOL_PORTAL_URL') ||
+      'https://school-portal.com.ng';
+    return { url: `${base}/sso?token=${encodeURIComponent(token)}` };
+  }
+
+  // Exchanges a signed SSO token (minted by School Portal) for a real session.
+  async ssoLogin(token: string) {
+    let payload: { email?: string; type?: string };
+    try {
+      payload = this.jwtService.verify(token, {
+        secret: this.configService.get<string>('SSO_SHARED_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException(
+        'This sign-in link is invalid or has expired',
+      );
+    }
+    if (payload?.type !== 'sso' || !payload?.email) {
+      throw new UnauthorizedException(
+        'This sign-in link is invalid or has expired',
+      );
+    }
+
+    const user = await this.schoolOwnerRepo.findOne({
+      where: { email: payload.email },
+    });
+    if (!user) {
+      throw new UnauthorizedException(
+        'No SchoolFees account exists for this email',
+      );
+    }
+    if (!user.isApproved) {
+      throw new ForbiddenException('Account pending approval');
+    }
+    if (user.isActive === false) {
+      throw new ForbiddenException('Account is inactive');
+    }
+
+    const tokens = await this.generateTokens(
+      user.id,
+      user.email,
+      'school_owner',
+    );
+    return {
+      message: 'Login successful',
+      ...tokens,
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        userType: 'school_owner',
+      },
+    };
+  }
+
   async refreshAccessToken(refreshToken: string) {
     try {
       // Verify refresh token

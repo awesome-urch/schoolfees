@@ -77,6 +77,19 @@ export class AuthController {
     return this.authService.resetPassword(dto.email, dto.token, dto.password);
   }
 
+  @Post('sso')
+  @HttpCode(HttpStatus.OK)
+  async sso(@Body('token') token: string) {
+    return this.authService.ssoLogin(token);
+  }
+
+  @Post('cross-login-link')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async crossLoginLink(@CurrentUser() user: any) {
+    return this.authService.createPortalSsoLink(user);
+  }
+
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(@Body('refreshToken') refreshToken: string) {
