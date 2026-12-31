@@ -30,11 +30,24 @@ export default function ClassesManagementPage() {
   const departments = [...new Set(classes.map((c: any) => c.department).filter(Boolean))] as string[]
   const hasFacultyOrDept = classes.some((c: any) => c.faculty || c.department)
 
-  // Group classes into sections: universities group by faculty; schools using
-  // shared description tags (e.g. "Campus 1") group by that; rest ungrouped.
+  // Group classes into sections by level — a trailing arm letter is stripped
+  // so JSS1C/JSS1D/JSS1R all sit under "JSS1". When no level contains more
+  // than one class, fall back to faculty then shared description tags.
   const classGroups = useMemo(() => {
     const natural = (a: string, b: string) =>
       (a || '').localeCompare(b || '', undefined, { numeric: true, sensitivity: 'base' })
+
+    const levelOf = (name: string) => {
+      const m = (name || '').trim().match(/^(.*\d)\s*[A-Za-z]$/)
+      return m ? m[1].trim() : (name || '').trim()
+    }
+
+    const levelCount = new Map<string, number>()
+    classes.forEach((c: any) => {
+      const l = levelOf(c.name)
+      levelCount.set(l, (levelCount.get(l) || 0) + 1)
+    })
+    const useLevelGroups = [...levelCount.values()].some((n) => n > 1)
 
     const descCount = new Map<string, number>()
     classes.forEach((c: any) => {
@@ -43,6 +56,7 @@ export default function ClassesManagementPage() {
     })
 
     const groupKey = (c: any): string => {
+      if (useLevelGroups) return levelOf(c.name)
       if ((c.faculty || '').trim()) return c.faculty.trim()
       const d = (c.description || '').trim()
       if (d && (descCount.get(d) || 0) > 1) return d
