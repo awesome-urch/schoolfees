@@ -169,6 +169,24 @@ export class StudentsService {
   // SCS/STU/230240 -> SCS/STU/230241. Falls back to a random REG- code
   // when the school has no numbered pattern to follow.
   private async generateAdmissionNumber(schoolId: number): Promise<string> {
+    const school = await this.schoolRepo.findOne({ where: { id: schoolId } });
+    if (school?.studentIdPrefix) {
+      const prefix = school.studentIdPrefix;
+      const last = await this.studentRepo
+        .createQueryBuilder('student')
+        .where('student.school_id = :schoolId', { schoolId })
+        .andWhere('student.admission_number LIKE :prefix', {
+          prefix: `${prefix}/%`,
+        })
+        .orderBy('LENGTH(student.admission_number)', 'DESC')
+        .addOrderBy('student.admission_number', 'DESC')
+        .getOne();
+      const lastSeq = last?.admissionNumber
+        ? parseInt(last.admissionNumber.split('/').pop() || '0')
+        : 0;
+      return `${prefix}/${String((lastSeq || 0) + 1).padStart(3, '0')}`;
+    }
+
     const lastStudent = await this.studentRepo
       .createQueryBuilder('student')
       .where('student.school_id = :schoolId', { schoolId })

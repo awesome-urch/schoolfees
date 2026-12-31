@@ -50,6 +50,9 @@ export class School {
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 
+  @Column({ name: 'student_id_prefix', nullable: true })
+  studentIdPrefix: string;
+
   @ManyToOne(() => SchoolOwner, owner => owner.schools)
   @JoinColumn({ name: 'owner_id' })
   owner: SchoolOwner;
