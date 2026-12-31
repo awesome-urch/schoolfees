@@ -313,7 +313,7 @@ STU003,David,Johnson,Paul,2010-08-12,male,david@example.com,08034567890,Sarah Jo
             </Link>
             <div className="flex items-center space-x-4">
               <a
-                href="https://school-portal.com.ng"
+                href="https://school-portal.com.ng/login"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline"

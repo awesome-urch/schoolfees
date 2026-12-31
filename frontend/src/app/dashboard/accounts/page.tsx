@@ -201,7 +201,7 @@ export default function BusinessAccountsPage() {
               </Link>
             <div className="flex items-center space-x-4">
               <a
-                href="https://school-portal.com.ng"
+                href="https://school-portal.com.ng/login"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
