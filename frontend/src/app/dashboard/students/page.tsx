@@ -312,6 +312,14 @@ STU003,David,Johnson,Paul,2010-08-12,male,david@example.com,08034567890,Sarah Jo
               <span className="text-2xl font-extrabold"><span className="text-blue-600">School</span><span className="text-orange-500">Fees</span></span>
             </Link>
             <div className="flex items-center space-x-4">
+              <a
+                href="https://school-portal.com.ng"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+              >
+                School Portal ↗
+              </a>
               <LiveClock />
               <span className="text-sm text-gray-600">{user?.fullName}</span>
               <Button variant="outline" size="sm" onClick={handleLogout}>
