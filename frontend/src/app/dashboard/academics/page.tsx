@@ -28,6 +28,7 @@ export default function ClassesManagementPage() {
 
   const faculties = [...new Set(classes.map((c: any) => c.faculty).filter(Boolean))] as string[]
   const departments = [...new Set(classes.map((c: any) => c.department).filter(Boolean))] as string[]
+  const hasFacultyOrDept = classes.some((c: any) => c.faculty || c.department)
 
   // Group classes into sections: universities group by faculty; schools using
   // shared description tags (e.g. "Campus 1") group by that; rest ungrouped.
@@ -303,7 +304,9 @@ export default function ClassesManagementPage() {
                     <thead>
                       <tr className="bg-white">
                         <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
-                        <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Faculty / Department</th>
+                        {hasFacultyOrDept && (
+                          <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Faculty / Department</th>
+                        )}
                         <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
                         <th className="px-5 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
                         <th className="px-5 py-2.5 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
@@ -315,19 +318,21 @@ export default function ClassesManagementPage() {
                           <td className="px-5 py-3 text-sm font-semibold text-gray-900 whitespace-nowrap">
                             {cls.name}
                           </td>
-                          <td className="px-5 py-3">
-                            <div className="flex flex-wrap gap-1">
-                              {cls.faculty && (
-                                <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">{cls.faculty}</span>
-                              )}
-                              {cls.department && (
-                                <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-teal-100 text-teal-800">{cls.department}</span>
-                              )}
-                              {!cls.faculty && !cls.department && (
-                                <span className="text-sm text-gray-400">—</span>
-                              )}
-                            </div>
-                          </td>
+                          {hasFacultyOrDept && (
+                            <td className="px-5 py-3">
+                              <div className="flex flex-wrap gap-1">
+                                {cls.faculty && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">{cls.faculty}</span>
+                                )}
+                                {cls.department && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-teal-100 text-teal-800">{cls.department}</span>
+                                )}
+                                {!cls.faculty && !cls.department && (
+                                  <span className="text-sm text-gray-400">—</span>
+                                )}
+                              </div>
+                            </td>
+                          )}
                           <td className="px-5 py-3 text-sm text-gray-600">
                             {cls.description || <span className="text-gray-400">—</span>}
                           </td>
