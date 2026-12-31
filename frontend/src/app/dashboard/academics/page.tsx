@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { LogOut, Plus, Users, X, Edit, Trash2 } from 'lucide-react'
+import { LogOut, Plus, Users, X, Edit, Trash2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +16,7 @@ export default function ClassesManagementPage() {
   const [schools, setSchools] = useState<any[]>([])
   const [selectedSchool, setSelectedSchool] = useState<string>('')
   const [classes, setClasses] = useState<any[]>([])
+  const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editingClass, setEditingClass] = useState<any>(null)
@@ -30,6 +31,16 @@ export default function ClassesManagementPage() {
   const departments = [...new Set(classes.map((c: any) => c.department).filter(Boolean))] as string[]
   const hasFacultyOrDept = classes.some((c: any) => c.faculty || c.department)
 
+  const filteredClasses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return classes
+    return classes.filter((c: any) =>
+      [c.name, c.description, c.faculty, c.department]
+        .filter(Boolean)
+        .some((v: string) => v.toLowerCase().includes(q)),
+    )
+  }, [classes, searchQuery])
+
   // Group classes into sections by level — a trailing arm letter is stripped
   // so JSS1C/JSS1D/JSS1R all sit under "JSS1". When no level contains more
   // than one class, fall back to faculty then shared description tags.
@@ -43,14 +54,14 @@ export default function ClassesManagementPage() {
     }
 
     const levelCount = new Map<string, number>()
-    classes.forEach((c: any) => {
+    filteredClasses.forEach((c: any) => {
       const l = levelOf(c.name)
       levelCount.set(l, (levelCount.get(l) || 0) + 1)
     })
     const useLevelGroups = [...levelCount.values()].some((n) => n > 1)
 
     const descCount = new Map<string, number>()
-    classes.forEach((c: any) => {
+    filteredClasses.forEach((c: any) => {
       const d = (c.description || '').trim()
       if (d) descCount.set(d, (descCount.get(d) || 0) + 1)
     })
@@ -64,7 +75,7 @@ export default function ClassesManagementPage() {
     }
 
     const map = new Map<string, any[]>()
-    classes.forEach((c: any) => {
+    filteredClasses.forEach((c: any) => {
       const g = groupKey(c)
       if (!map.has(g)) map.set(g, [])
       map.get(g)!.push(c)
@@ -78,7 +89,7 @@ export default function ClassesManagementPage() {
       .sort((a, b) =>
         a.label === '' ? 1 : b.label === '' ? -1 : natural(a.label, b.label),
       )
-  }, [classes])
+  }, [filteredClasses])
 
   useEffect(() => {
     const userData = localStorage.getItem('user')
@@ -290,6 +301,21 @@ export default function ClassesManagementPage() {
           </div>
         )}
 
+        {/* Search */}
+        {classes.length > 0 && (
+          <div className="mb-6">
+            <div className="relative max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search classes... (e.g. JSS1, Campus 2)"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+        )}
+
         {/* Classes — grouped into labeled sections */}
         {classes.length === 0 ? (
           <div className="bg-white rounded-lg shadow p-12 text-center">
@@ -300,6 +326,12 @@ export default function ClassesManagementPage() {
               <Plus className="h-4 w-4 mr-2" />
               Add Class
             </Button>
+          </div>
+        ) : filteredClasses.length === 0 ? (
+          <div className="bg-white rounded-lg shadow p-12 text-center">
+            <Search className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Matches</h3>
+            <p className="text-gray-600">No classes match "{searchQuery}".</p>
           </div>
         ) : (
           <div className="space-y-6">
